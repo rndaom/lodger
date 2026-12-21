@@ -1,0 +1,31 @@
+# lodger serve: http://127.0.0.1:8181/v1 (only this PC can reach it).
+# Starts with your desktop session and stops when you log out. Serves every model in
+# ~/.config/lodger/models.toml, one at a time. A model loads on the first request for it and unloads
+# after 10 minutes unused, so lodger holds no memory while you don't use it.
+#
+# Install: `lodger service install` writes this unit for the lodger you run it with (pipx, uv tool, pip, a
+# checkout's bin/lodger), then enables and starts it. Packages install it with ExecStart=/usr/bin/lodger.
+# By hand (lodger in ~/.local/bin):
+#   cp systemd/lodger.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now lodger
+# Other settings without editing the file: `systemctl --user edit lodger`, then
+#   [Service]
+#   ExecStart=
+#   ExecStart=/path/to/lodger serve --allow-gpu --idle 10
+[Unit]
+Description=lodger: local AI that steps aside for your apps
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/lodger serve --allow-gpu --idle 10
+# `systemctl --user reload lodger`: read models.toml and live [serve] settings in config.toml again
+ExecReload=/bin/kill -HUP $MAINPID
+Environment=PYTHONUNBUFFERED=1
+# lodger stops its model itself on SIGTERM; give it time to
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=graphical-session.target
